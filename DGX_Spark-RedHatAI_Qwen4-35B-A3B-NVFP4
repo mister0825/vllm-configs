@@ -1,0 +1,24 @@
+# Set model handle
+export HF_MODEL_HANDLE=RedHatAI/Qwen4-35B-A3B-NVFP4
+
+# Run container
+docker run --init --rm -d -e VLLM_USE_RUST_FRONTEND=1 --name vllm-serve -e HF_TOKEN=${HF_TOKEN} -v ${HF_HOME}:/root/.cache/huggingface --gpus all -p 8000:8000 \
+--ipc=host --ulimit memlock=-1 --ulimit stack=67108864 \
+vllm/vllm-openai:qwen4 ${HF_MODEL_HANDLE} \
+   --host 0.0.0.0 \
+   --port 8000 \
+   --tensor-parallel-size 1 \
+   --trust-remote-code \
+   --kv-cache-dtype nvfp4 \
+   --attention-config.indexer_kv_dtype fp8 \
+   --engram-config '{"disk_offload":true}' \
+   --gpu-memory-utilization 0.75 \
+   --max-model-len 262144 \
+   --max-num-seqs 16 \
+   --max-num-batched-tokens 8192 \
+   --enable-chunked-prefill \
+   --enable-prefix-caching \
+   --tool-call-parser qwen4 \
+   --reasoning-parser qwen4 \
+   --enable-auto-tool-choice \
+   --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":"true"}' 

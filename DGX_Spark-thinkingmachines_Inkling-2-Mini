@@ -1,0 +1,23 @@
+# Set model handle
+export HF_MODEL_HANDLE=thinkingmachines/Inkling-2-Mini
+
+# Run container
+docker run --init --rm -d -e VLLM_USE_RUST_FRONTEND=1 --name vllm-serve -e HF_TOKEN=${HF_TOKEN} -v ${HF_HOME}:/root/.cache/huggingface --gpus all -p 8000:8000 \
+--ipc=host --ulimit memlock=-1 --ulimit stack=67108864 \
+vllm/vllm-openai:latest ${HF_MODEL_HANDLE} \
+   --host 0.0.0.0 \
+   --port 8000 \
+   --tensor-parallel-size 1 \
+   --kv-cache-dtype fp8 \
+   --gpu-memory-utilization 0.8 \
+   --max-model-len 262144 \
+   --max-num-seqs 16 \
+   --max-num-batched-tokens 8192 \
+   --enable-chunked-prefill \
+   --async-scheduling \
+   --enable-prefix-caching \
+   --tool-call-parser inkling \
+   --reasoning-parser inkling \
+   --enable-auto-tool-choice \
+   --speculative-config '{"method":"dspark","num_speculative_tokens":7,"draft_sample_method":"probabilistic"}' \
+   --load-format fastsafetensors \
